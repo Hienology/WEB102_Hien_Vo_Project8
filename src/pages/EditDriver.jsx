@@ -6,6 +6,7 @@ import { academies } from '../data/academies';
 export default function EditDriver() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const driverId = Number(id);
   const [form, setForm] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -15,10 +16,16 @@ export default function EditDriver() {
 
   useEffect(() => {
     async function fetchDriver() {
+      if (!Number.isInteger(driverId)) {
+        setNotFound(true);
+        setLoading(false);
+        return;
+      }
+
       const { data, error } = await supabase
         .from('drivers')
         .select('*')
-        .eq('id', id)
+        .eq('id', driverId)
         .single();
       if (error || !data) {
         setNotFound(true);
@@ -33,7 +40,7 @@ export default function EditDriver() {
       setLoading(false);
     }
     fetchDriver();
-  }, [id]);
+  }, [driverId]);
 
   function handleChange(e) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -42,6 +49,11 @@ export default function EditDriver() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
+
+    if (!Number.isInteger(driverId)) {
+      setError('Invalid driver id.');
+      return;
+    }
 
     const age = parseInt(form.age, 10);
     const exp = parseInt(form.experience_years, 10);
@@ -60,7 +72,7 @@ export default function EditDriver() {
     }
 
     setSubmitting(true);
-    const { error: dbError } = await supabase
+    const { data: updatedDriver, error: dbError } = await supabase
       .from('drivers')
       .update({
         name: form.name.trim(),
@@ -68,13 +80,17 @@ export default function EditDriver() {
         experience_years: exp,
         academy: form.academy,
       })
-      .eq('id', id);
+      .eq('id', driverId)
+      .select('id')
+      .maybeSingle();
     setSubmitting(false);
 
     if (dbError) {
       setError(dbError.message);
+    } else if (!updatedDriver) {
+      setError('No driver row was updated. Please refresh and try again.');
     } else {
-      navigate(`/driver/${id}`);
+      navigate(`/driver/${driverId}`);
     }
   }
 
@@ -82,12 +98,25 @@ export default function EditDriver() {
     if (!window.confirm(`Are you sure you want to release ${form.name}? This cannot be undone.`)) {
       return;
     }
+
+    if (!Number.isInteger(driverId)) {
+      setError('Invalid driver id.');
+      return;
+    }
+
     setDeleting(true);
-    const { error: dbError } = await supabase.from('drivers').delete().eq('id', id);
+    const { data: deletedDriver, error: dbError } = await supabase
+      .from('drivers')
+      .delete()
+      .eq('id', driverId)
+      .select('id')
+      .maybeSingle();
     setDeleting(false);
 
     if (dbError) {
       setError(dbError.message);
+    } else if (!deletedDriver) {
+      setError('No driver row was deleted. Please refresh and try again.');
     } else {
       navigate('/');
     }
@@ -126,93 +155,97 @@ export default function EditDriver() {
         </p>
       </div>
 
-      <div className="px-8 py-10 max-w-xl">
+      <div className="w-full px-8 py-10">
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-          {/* Name */}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-neutral-400 uppercase tracking-widest font-semibold">
-              Driver Name
-            </label>
-            <input
-              type="text"
-              name="name"
-              value={form.name}
-              onChange={handleChange}
-              className="bg-neutral-800 border border-neutral-700 rounded-lg px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-yellow-400 transition-colors"
-              required
-            />
-          </div>
-
-          {/* Age */}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-neutral-400 uppercase tracking-widest font-semibold">
-              Age <span className="normal-case text-neutral-600">(15 – 25)</span>
-            </label>
-            <input
-              type="number"
-              name="age"
-              value={form.age}
-              onChange={handleChange}
-              min={15}
-              max={25}
-              className="bg-neutral-800 border border-neutral-700 rounded-lg px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-yellow-400 transition-colors"
-              required
-            />
-          </div>
-
-          {/* Experience */}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-neutral-400 uppercase tracking-widest font-semibold">
-              Years of Experience
-            </label>
-            <input
-              type="number"
-              name="experience_years"
-              value={form.experience_years}
-              onChange={handleChange}
-              min={0}
-              className="bg-neutral-800 border border-neutral-700 rounded-lg px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-yellow-400 transition-colors"
-              required
-            />
-          </div>
-
-          {/* Academy Radio Buttons */}
-          <div className="flex flex-col gap-3">
-            <label className="text-xs text-neutral-400 uppercase tracking-widest font-semibold">
-              Academy Affiliation
-            </label>
-            <div className="grid grid-cols-1 gap-2">
-              {academies.map((acad) => (
-                <label
-                  key={acad.value}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-all duration-150 ${
-                    form.academy === acad.value
-                      ? `${acad.border} bg-neutral-800`
-                      : 'border-neutral-700 hover:border-neutral-500'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="academy"
-                    value={acad.value}
-                    checked={form.academy === acad.value}
-                    onChange={handleChange}
-                    className="sr-only"
-                  />
-                  <span
-                    className="w-3 h-3 rounded-full flex-shrink-0"
-                    style={{
-                      backgroundColor: form.academy === acad.value ? acad.color : '#525252',
-                    }}
-                  />
-                  <span className="text-sm font-medium text-white">{acad.value}</span>
-                  {form.academy === acad.value && (
-                    <span className="ml-auto text-xs font-bold" style={{ color: acad.color }}>
-                      ✓ Selected
-                    </span>
-                  )}
+          <div className="grid grid-cols-2 gap-6">
+            <div className="flex flex-col gap-6">
+              {/* Name */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-neutral-400 uppercase tracking-widest font-semibold">
+                  Driver Name
                 </label>
-              ))}
+                <input
+                  type="text"
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  className="bg-neutral-800 border border-neutral-700 rounded-lg px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-yellow-400 transition-colors"
+                  required
+                />
+              </div>
+
+              {/* Age */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-neutral-400 uppercase tracking-widest font-semibold">
+                  Age <span className="normal-case text-neutral-600">(15 – 25)</span>
+                </label>
+                <input
+                  type="number"
+                  name="age"
+                  value={form.age}
+                  onChange={handleChange}
+                  min={15}
+                  max={25}
+                  className="bg-neutral-800 border border-neutral-700 rounded-lg px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-yellow-400 transition-colors"
+                  required
+                />
+              </div>
+
+              {/* Experience */}
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-neutral-400 uppercase tracking-widest font-semibold">
+                  Years of Experience
+                </label>
+                <input
+                  type="number"
+                  name="experience_years"
+                  value={form.experience_years}
+                  onChange={handleChange}
+                  min={0}
+                  className="bg-neutral-800 border border-neutral-700 rounded-lg px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-yellow-400 transition-colors"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Academy Radio Buttons */}
+            <div className="flex flex-col gap-3">
+              <label className="text-xs text-neutral-400 uppercase tracking-widest font-semibold">
+                Academy Affiliation
+              </label>
+              <div className="grid grid-cols-1 gap-2">
+                {academies.map((acad) => (
+                  <label
+                    key={acad.value}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-all duration-150 ${
+                      form.academy === acad.value
+                        ? `${acad.border} bg-neutral-800`
+                        : 'border-neutral-700 hover:border-neutral-500'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="academy"
+                      value={acad.value}
+                      checked={form.academy === acad.value}
+                      onChange={handleChange}
+                      className="sr-only"
+                    />
+                    <span
+                      className="w-3 h-3 rounded-full flex-shrink-0"
+                      style={{
+                        backgroundColor: form.academy === acad.value ? acad.color : '#525252',
+                      }}
+                    />
+                    <span className="text-sm font-medium text-white">{acad.value}</span>
+                    {form.academy === acad.value && (
+                      <span className="ml-auto text-xs font-bold" style={{ color: acad.color }}>
+                        ✓ Selected
+                      </span>
+                    )}
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
 
