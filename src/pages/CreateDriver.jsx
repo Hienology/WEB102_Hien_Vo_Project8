@@ -3,6 +3,23 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { academies } from '../data/academies';
 
+function hexToRgba(hex, alpha) {
+  const normalized = hex.replace('#', '');
+  const fullHex =
+    normalized.length === 3
+      ? normalized
+          .split('')
+          .map((char) => char + char)
+          .join('')
+      : normalized;
+
+  const r = parseInt(fullHex.slice(0, 2), 16);
+  const g = parseInt(fullHex.slice(2, 4), 16);
+  const b = parseInt(fullHex.slice(4, 6), 16);
+
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export default function CreateDriver() {
   const navigate = useNavigate();
   const [form, setForm] = useState({
@@ -130,38 +147,49 @@ export default function CreateDriver() {
                 Academy Affiliation
               </label>
               <div className="grid grid-cols-1 gap-2">
-                {academies.map((acad) => (
-                  <label
-                    key={acad.value}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-all duration-150 ${
-                      form.academy === acad.value
-                        ? `${acad.border} bg-neutral-800`
-                        : 'border-neutral-700 hover:border-neutral-500'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="academy"
-                      value={acad.value}
-                      checked={form.academy === acad.value}
-                      onChange={handleChange}
-                      className="sr-only"
-                    />
-                    <span
-                      className="w-3 h-3 rounded-full flex-shrink-0"
-                      style={{
-                        backgroundColor:
-                          form.academy === acad.value ? acad.color : '#525252',
-                      }}
-                    />
-                    <span className="text-sm font-medium text-white">{acad.value}</span>
-                    {form.academy === acad.value && (
-                      <span className="ml-auto text-xs font-bold" style={{ color: acad.color }}>
-                        ✓ Selected
-                      </span>
-                    )}
-                  </label>
-                ))}
+                {academies.map((acad) => {
+                  const isSelected = form.academy === acad.value;
+
+                  return (
+                    <label
+                      key={acad.value}
+                      className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
+                        isSelected
+                          ? `${acad.border} shadow-[0_10px_24px_rgba(0,0,0,0.35)]`
+                          : 'border-neutral-700 bg-neutral-900/60 hover:border-neutral-500 hover:bg-neutral-800/70'
+                      }`}
+                      style={
+                        isSelected
+                          ? {
+                              borderColor: acad.color,
+                              backgroundImage: `linear-gradient(115deg, ${hexToRgba(acad.color, 0.42)} 0%, rgba(38, 38, 38, 0.92) 52%, rgba(15, 15, 15, 0.94) 100%)`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <input
+                        type="radio"
+                        name="academy"
+                        value={acad.value}
+                        checked={isSelected}
+                        onChange={handleChange}
+                        className="sr-only"
+                      />
+                      <span
+                        className="w-3 h-3 rounded-full flex-shrink-0"
+                        style={{
+                          backgroundColor: isSelected ? acad.color : '#525252',
+                        }}
+                      />
+                      <span className="text-sm font-medium text-white">{acad.value}</span>
+                      {isSelected && (
+                        <span className="ml-auto text-xs font-bold" style={{ color: acad.color }}>
+                          ✓ Selected
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
               </div>
             </div>
           </div>

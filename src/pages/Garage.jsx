@@ -30,6 +30,9 @@ export default function Garage() {
     return acc;
   }, {});
 
+  const academyBreakdown = Object.entries(academyStats);
+  const summaryColumns = Math.min(7, academyBreakdown.length + 1);
+
   return (
     <div className="min-h-screen">
       {/* Hero Header */}
@@ -48,26 +51,29 @@ export default function Garage() {
           <h2 className="text-xs text-neutral-500 uppercase tracking-widest mb-4 font-semibold">
             Roster Analytics
           </h2>
-          <div className="flex flex-wrap gap-6">
+            <div
+              className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:[grid-template-columns:repeat(var(--summary-cols),minmax(0,1fr))]"
+              style={{ '--summary-cols': summaryColumns }}
+            >
             {/* Average Age */}
-            <div className="bg-neutral-800 rounded-xl px-6 py-4 border border-neutral-700">
+              <div className="min-w-0 bg-neutral-800 rounded-xl px-6 py-4 border border-neutral-700">
               <div className="text-3xl font-black text-yellow-400">{avgAge}</div>
               <div className="text-xs text-neutral-400 mt-1 uppercase tracking-wider">Avg Age</div>
             </div>
 
             {/* Academy breakdown */}
-            {Object.entries(academyStats).map(([academy, count]) => {
+              {academyBreakdown.map(([academy, count]) => {
               const acad = getAcademy(academy);
               const pct = ((count / drivers.length) * 100).toFixed(0);
               return (
                 <div
                   key={academy}
-                  className={`bg-neutral-800 rounded-xl px-6 py-4 border ${acad.border}`}
+                    className={`min-w-0 bg-neutral-800 rounded-xl px-6 py-4 border ${acad.border}`}
                 >
                   <div className="text-3xl font-black" style={{ color: acad.color }}>
                     {pct}%
                   </div>
-                  <div className="text-xs text-neutral-400 mt-1 max-w-[120px] leading-tight">
+                    <div className="text-xs text-neutral-400 mt-1 leading-tight">
                     {academy}
                   </div>
                 </div>
